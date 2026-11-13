@@ -1,13 +1,12 @@
-#ifndef SHAPE_H
-#define SHAPE_H
+#ifndef BATTLE_CITY_SHAPE_HPP
+#define BATTLE_CITY_SHAPE_HPP
 
-#include <QObject>
-#include <QList>
-#include <QFile>
+#include "enums/direction.hpp"
+#include "enums/shapetype.hpp"
 #include <QDebug>
+#include <QList>
+#include <QObject>
 #include <QRect>
-enum ShapeType {Empty = 0, Brick, Concrete, Sand, Water, Ice, Forest, AiTank, Bullet, PlayerTank, Base};
-enum Direction {Up = 0, Right, Down, Left};
 
 class Shape : public QObject
 {
@@ -25,7 +24,7 @@ class Shape : public QObject
     Q_PROPERTY(QRect shapeRect READ shapeRect WRITE setShapeRect NOTIFY shapeRectChanged)
     Q_PROPERTY(NOTIFY shooting)
 
-public:
+  public:
     explicit Shape(QObject *parent = 0);
     Q_INVOKABLE void setYCoord(const int &yCoord);
     Q_INVOKABLE void setXCoord(const int &xCoord);
@@ -55,8 +54,7 @@ public:
     Q_INVOKABLE int shapeRectCenterY();
     void setShapeRect(const QRect &shapeRect);
 
-private:
-
+  private:
     int m_xCoord;
     int m_yCoord;
     int m_width;
@@ -70,7 +68,7 @@ private:
 
     QRect m_shapeRect;
 
-signals:
+  signals:
     void xCoordChanged(int x);
     void yCoordChanged(int y);
     void widthChanged(int w);
@@ -82,8 +80,9 @@ signals:
     void hpChanged(int health);
     void traversableChanged(bool tr);
     void shooting();
-public slots:
+
+  public slots:
     void shoot();
 };
 
-#endif // SHAPE_H
+#endif // BATTLE_CITY_SHAPE_HPP

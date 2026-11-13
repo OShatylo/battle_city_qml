@@ -1,7 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file>levels/level1_tile.txt</file>
-        <file>main.qml</file>
+        <file alias="main.qml">qml/main.qml</file>
         <file>img/0.png</file>
         <file>img/1.png</file>
         <file>img/2.png</file>
@@ -67,12 +67,12 @@
         <file>img/Brick_quarter.png</file>
         <file>img/Сoncrete.png</file>
         <file>img/Сoncrete_quarter.png</file>
-        <file>Cell.qml</file>
+        <file alias="Cell.qml">qml/Cell.qml</file>
         <file>levels/level1_tile.txt</file>
-        <file>Game.qml</file>
-        <file>UserTank.qml</file>
-        <file>Base.qml</file>
-        <file>aiTank.qml</file>
-        <file>Bullet.qml</file>
+        <file alias="Game.qml">qml/Game.qml</file>
+        <file alias="UserTank.qml">qml/UserTank.qml</file>
+        <file alias="Base.qml">qml/Base.qml</file>
+        <file alias="aiTank.qml">qml/aiTank.qml</file>
+        <file alias="Bullet.qml">qml/Bullet.qml</file>
     </qresource>
 </RCC>

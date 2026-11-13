@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(BattleCity
+project(battle_city
     VERSION 1.0.0
     LANGUAGES CXX
 )
@@ -24,20 +24,22 @@ find_package(Qt6 REQUIRED COMPONENTS
 
 qt_standard_project_setup()
 
-qt_add_executable(battle_city
-    main.cpp
-    shape.cpp
-    shape.h
-    game.cpp
-    game.h
-    directionenumqml.cpp
-    directionenumqml.h
-    shapetypeenumqml.cpp
-    shapetypeenumqml.h
+qt_add_executable(${PROJECT_NAME}
+    src/main.cpp
+    src/shape.cpp
+    include/shape.hpp
+    src/game.cpp
+    include/game.hpp
+    include/enums/direction.hpp
+    include/enums/shapetype.hpp
     qml.qrc
 )
 
-target_link_libraries(battle_city PRIVATE
+target_include_directories(${PROJECT_NAME} PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Qml

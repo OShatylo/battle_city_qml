@@ -1,4 +1,4 @@
-#include "shape.h"
+#include "shape.hpp"
 
 Shape::Shape(QObject *parent) : QObject(parent)
 {
@@ -44,7 +44,8 @@ bool Shape::traversable() const
 
 void Shape::setTraversable(bool traversable)
 {
-    if (traversable != m_traversable){
+    if (traversable != m_traversable)
+    {
         m_traversable = traversable;
         emit traversableChanged(traversable);
     }
@@ -52,7 +53,8 @@ void Shape::setTraversable(bool traversable)
 
 void Shape::setShapeRect(const QRect &shapeRect)
 {
-    if (m_shapeRect != shapeRect) {
+    if (m_shapeRect != shapeRect)
+    {
         m_shapeRect = shapeRect;
         emit shapeRectChanged();
     }
@@ -80,7 +82,8 @@ int Shape::width() const
 
 void Shape::setWidth(int width)
 {
-    if (m_width != width) {
+    if (m_width != width)
+    {
         m_width = width;
         setShapeRect(QRect(m_xCoord, m_yCoord, m_width, m_height));
         emit widthChanged(width);
@@ -94,7 +97,8 @@ int Shape::height() const
 
 void Shape::setHeight(int height)
 {
-    if (m_height != height) {
+    if (m_height != height)
+    {
         m_height = height;
         setShapeRect(QRect(m_xCoord, m_yCoord, m_width, m_height));
         emit heightChanged(height);
@@ -113,15 +117,17 @@ int Shape::hp() const
 
 void Shape::setHp(int hp)
 {
-    if(m_hp != hp) {
-     m_hp = hp;
-     emit hpChanged(hp);
+    if (m_hp != hp)
+    {
+        m_hp = hp;
+        emit hpChanged(hp);
     }
 }
 
 void Shape::setYCoord(const int &yCoord)
 {
-    if (m_yCoord != yCoord) {
+    if (m_yCoord != yCoord)
+    {
         m_yCoord = yCoord;
         setShapeRect(QRect(m_xCoord, m_yCoord, m_width, m_height));
         emit yCoordChanged(yCoord);
@@ -131,7 +137,8 @@ void Shape::setYCoord(const int &yCoord)
 
 void Shape::setDirection(int direction)
 {
-    if (m_direction != direction) {
+    if (m_direction != direction)
+    {
         m_direction = direction;
         emit directionChanged(direction);
     }
@@ -139,7 +146,8 @@ void Shape::setDirection(int direction)
 
 void Shape::setSource(const QString &source)
 {
-    if (m_source != source) {
+    if (m_source != source)
+    {
         m_source = source;
         emit sourceChanged(source);
     }
@@ -147,7 +155,8 @@ void Shape::setSource(const QString &source)
 
 void Shape::setType(int type)
 {
-    if(m_type != type){
+    if (m_type != type)
+    {
         m_type = type;
         emit typeChanged(type);
     }
@@ -155,9 +164,10 @@ void Shape::setType(int type)
 
 void Shape::setXCoord(const int &xCoord)
 {
-    if (m_xCoord != xCoord) {
+    if (m_xCoord != xCoord)
+    {
         m_xCoord = xCoord;
-        setShapeRect(QRect(m_xCoord,m_yCoord,m_width,m_height));
+        setShapeRect(QRect(m_xCoord, m_yCoord, m_width, m_height));
         emit xCoordChanged(xCoord);
     }
 }
