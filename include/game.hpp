@@ -30,9 +30,6 @@ class Game : public QObject
     Q_PROPERTY(Shape *shooter READ shooter WRITE setShooter NOTIFY shooterChanged)
     Q_PROPERTY(int tanksOnLevel READ tanksOnLevel WRITE setTanksOnLevel NOTIFY tankOnLevelChanged)
     Q_PROPERTY(int lifes READ lifes WRITE setLifes NOTIFY lifesChanged)
-    Q_PROPERTY(NOTIFY createEnemy)
-    Q_PROPERTY(NOTIFY createPlayer)
-    Q_PROPERTY(NOTIFY gameOver)
     Q_PROPERTY(int qty READ getQty)
 
     int m_windowWidth;
@@ -50,13 +47,6 @@ class Game : public QObject
 
   public:
     explicit Game(QObject *parent = 0);
-    const int step = 13;
-    const int width = 676;
-    const int heigth = 676;
-    const int tileWidth = 26;
-    const int tileHeigth = 26;
-    const int tankWidth = 52;
-    const int tankHeigth = 52;
 
     bool initTiles();
     bool checkMovement();
@@ -76,12 +66,12 @@ class Game : public QObject
     void setWindowWidth(int windowWidth);
     void setWindowHeigth(int windowHeigth);
 
-    Q_INVOKABLE bool move(Shape *movingShape, int moveDir);
-    Q_INVOKABLE bool isMovePossible(Shape *movingShape, int moveDir);
+    Q_INVOKABLE bool move(Shape *movingShape, Direction::Value moveDir);
+    Q_INVOKABLE bool isMovePossible(Shape *movingShape, Direction::Value moveDir);
     Q_INVOKABLE Shape *shoot(Shape *shooter, bool isCreated);
 
     int shotOrMove();
-    int randomMove();
+    Direction::Value randomMove();
     void init();
 
     Shape *shooter() const;

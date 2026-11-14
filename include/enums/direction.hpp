@@ -11,7 +11,7 @@ class Direction
     QML_UNCREATABLE("Enums only")
 
   public:
-    enum Value
+    enum class Value
     {
         Up = 0,
         Right,

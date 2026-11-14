@@ -1,15 +1,18 @@
 #include "shape.hpp"
+#include "enums/direction.hpp"
+#include "enums/shapetype.hpp"
 
 Shape::Shape(QObject *parent) : QObject(parent)
 {
-    m_type = 0;
-    m_direction = 0;
+    m_type = ShapeType::Value::Empty;
+    m_direction = Direction::Value::Up;
     m_source = "";
     m_hp = 1;
     m_xCoord = 0;
     m_yCoord = 0;
     m_height = 0;
     m_width = 0;
+    m_traversable = false;
 }
 
 int Shape::yCoord() const
@@ -27,12 +30,12 @@ QString Shape::source() const
     return m_source;
 }
 
-int Shape::type() const
+ShapeType::Value Shape::type() const
 {
     return m_type;
 }
 
-int Shape::direction() const
+Direction::Value Shape::direction() const
 {
     return m_direction;
 }
@@ -124,18 +127,17 @@ void Shape::setHp(int hp)
     }
 }
 
-void Shape::setYCoord(const int &yCoord)
+void Shape::setYCoord(int yCoord)
 {
     if (m_yCoord != yCoord)
     {
         m_yCoord = yCoord;
         setShapeRect(QRect(m_xCoord, m_yCoord, m_width, m_height));
         emit yCoordChanged(yCoord);
-        emit shapeRectChanged();
     }
 }
 
-void Shape::setDirection(int direction)
+void Shape::setDirection(Direction::Value direction)
 {
     if (m_direction != direction)
     {
@@ -153,7 +155,7 @@ void Shape::setSource(const QString &source)
     }
 }
 
-void Shape::setType(int type)
+void Shape::setType(ShapeType::Value type)
 {
     if (m_type != type)
     {
@@ -162,7 +164,7 @@ void Shape::setType(int type)
     }
 }
 
-void Shape::setXCoord(const int &xCoord)
+void Shape::setXCoord(int xCoord)
 {
     if (m_xCoord != xCoord)
     {

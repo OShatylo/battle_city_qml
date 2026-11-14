@@ -3,9 +3,7 @@
 
 #include "enums/direction.hpp"
 #include "enums/shapetype.hpp"
-#include <QDebug>
-#include <QList>
-#include <QObject>
+
 #include <QRect>
 
 class Shape : public QObject
@@ -16,29 +14,31 @@ class Shape : public QObject
     Q_PROPERTY(int yCoord READ yCoord WRITE setYCoord NOTIFY yCoordChanged)
     Q_PROPERTY(int width READ width WRITE setWidth NOTIFY widthChanged)
     Q_PROPERTY(int height READ height WRITE setHeight NOTIFY heightChanged)
-    Q_PROPERTY(int type READ type WRITE setType NOTIFY typeChanged)
+    Q_PROPERTY(ShapeType::Value type READ type WRITE setType NOTIFY typeChanged)
     Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
-    Q_PROPERTY(int direction READ direction WRITE setDirection NOTIFY directionChanged)
+    Q_PROPERTY(Direction::Value direction READ direction WRITE setDirection NOTIFY directionChanged)
     Q_PROPERTY(int hp READ hp WRITE setHp NOTIFY hpChanged)
     Q_PROPERTY(bool traversable READ traversable WRITE setTraversable NOTIFY traversableChanged)
     Q_PROPERTY(QRect shapeRect READ shapeRect WRITE setShapeRect NOTIFY shapeRectChanged)
-    Q_PROPERTY(NOTIFY shooting)
 
   public:
     explicit Shape(QObject *parent = 0);
-    Q_INVOKABLE void setYCoord(const int &yCoord);
-    Q_INVOKABLE void setXCoord(const int &xCoord);
-    void setType(int type);
+    Q_INVOKABLE void setYCoord(int yCoord);
+    Q_INVOKABLE void setXCoord(int xCoord);
+
+    void setType(ShapeType::Value type);
+
     void setSource(const QString &source);
-    void setDirection(int direction);
+    void setDirection(Direction::Value direction);
     void setHp(int hp);
 
     int yCoord() const;
     int xCoord() const;
     int hp() const;
-    int type() const;
+    ShapeType::Value type() const;
+
     QString source() const;
-    int direction() const;
+    Direction::Value direction() const;
 
     bool traversable() const;
     void setTraversable(bool traversable);
@@ -50,8 +50,10 @@ class Shape : public QObject
 
     int height() const;
     void setHeight(int height);
+
     Q_INVOKABLE int shapeRectCenterX();
     Q_INVOKABLE int shapeRectCenterY();
+
     void setShapeRect(const QRect &shapeRect);
 
   private:
@@ -60,9 +62,9 @@ class Shape : public QObject
     int m_width;
     int m_height;
 
-    int m_type;
+    ShapeType::Value m_type;
     QString m_source;
-    int m_direction;
+    Direction::Value m_direction;
     int m_hp;
     bool m_traversable;
 
@@ -74,9 +76,9 @@ class Shape : public QObject
     void widthChanged(int w);
     void heightChanged(int h);
     void shapeRectChanged();
-    void typeChanged(int type);
+    void typeChanged(ShapeType::Value type);
     void sourceChanged(QString src);
-    void directionChanged(int dir);
+    void directionChanged(Direction::Value dir);
     void hpChanged(int health);
     void traversableChanged(bool tr);
     void shooting();

@@ -11,7 +11,7 @@ class ShapeType
     QML_UNCREATABLE("Enums only")
 
   public:
-    enum Value
+    enum class Value
     {
         Empty = 0,
         Brick,
