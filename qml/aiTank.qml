@@ -3,7 +3,6 @@ import shape 1.0
 
 Item {
     property MyObject cell
-    signal shooting()
     id: root
     focus: true
     width: cell.width
@@ -21,7 +20,9 @@ Item {
         target: cell
         function onDirectionChanged(){
             if(cell.direction === Direction.Up)
+            {
                 img.rotation = 0
+            }
             if(cell.direction === Direction.Right) {
                 img.rotation = 90;
             }
@@ -31,12 +32,6 @@ Item {
             if(cell.direction === Direction.Left) {
                 img.rotation = 270;
             }
-        }
-    }
-    Connections {
-        target: cell
-        function onShooting() {
-            shooting();
         }
     }
     Connections{

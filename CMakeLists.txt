@@ -46,3 +46,15 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Quick
     Qt6::Multimedia
 )
+
+#option(BUILD_TESTING "Build tests" OFF)
+#include(CTest)
+#if(BUILD_TESTING)
+#    find_package(Qt6 REQUIRED COMPONENTS Test)
+#    qt_add_executable(test_name
+#    
+#    )
+#    target_include_directories(game_collision_test PRIVATE include)
+#    target_link_libraries(game_collision_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Test)
+#    add_test(NAME game_collision COMMAND game_collision_test)
+#endif()

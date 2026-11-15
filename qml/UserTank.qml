@@ -31,28 +31,34 @@ FocusScope{
 
     Keys.onPressed: function(event) {
         switch (event.key) {
-        case Qt.Key_Up:
+        case Qt.Key_Up: {
             moveUp()
             break
+        }
 
-        case Qt.Key_Right:
+        case Qt.Key_Right: {
             moveRight()
             break
+        }
 
-        case Qt.Key_Down:
+        case Qt.Key_Down: {
             moveDown()
             break
+        }
 
-        case Qt.Key_Left:
+        case Qt.Key_Left: {
             moveLeft()
             break
+        }
 
-        case Qt.Key_Space:
+        case Qt.Key_Space: {
             shooted()
             break
+        }
 
-        default:
+        default: {
             return
+        }
         }
 
         event.accepted = true

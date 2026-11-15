@@ -1,6 +1,8 @@
 #include "game.hpp"
 #include <QRandomGenerator>
 #include <QTime>
+#include <array>
+#include <limits>
 
 namespace
 {
@@ -13,9 +15,64 @@ constexpr int tankWidth = 52;
 constexpr int tankHeigth = 52;
 constexpr int tanks_per_level = 20;
 constexpr int player_lifes = 3;
+constexpr int tick_interval_ms = 50;
+constexpr int direction_count = 4;
+constexpr int ai_behavior_options = 9;
+constexpr int base_start_x = (width - tankWidth) / 2;
+constexpr int base_start_y = heigth - tankHeigth;
+constexpr int player_start_x = 221;
+constexpr int base_initial_hp = 1;
+constexpr int bullet_initial_hp = 1;
+constexpr int bullet_damage = 1;
+constexpr std::array<int, 3> enemy_start_positions_x = {player_start_x, base_start_x, width - tankWidth};
+constexpr char level_resource_path[] = ":/levels/level1_tile.txt";
+
+QRect nextRect(const Shape* shape, Direction::Value direction)
+{
+    const QRect rect = shape->shapeRect();
+    switch (direction)
+    {
+    case Direction::Value::Up: {
+        return rect.translated(0, -step);
+    }
+    case Direction::Value::Right: {
+        return rect.translated(step, 0);
+    }
+    case Direction::Value::Down: {
+        return rect.translated(0, step);
+    }
+    case Direction::Value::Left: {
+        return rect.translated(-step, 0);
+    }
+    }
+    return {};
+}
+
+bool blocksMovement(const Shape* moving, const Shape* other)
+{
+    if (moving == other || other->hp() <= 0)
+    {
+        return false;
+    }
+
+    if (moving->type() == ShapeType::Value::Bullet && moving->parent() == other)
+    {
+        return false;
+    }
+
+    const auto type = other->type();
+
+    const bool solid = type == ShapeType::Value::Brick || type == ShapeType::Value::Concrete ||
+                       type == ShapeType::Value::AiTank || type == ShapeType::Value::PlayerTank ||
+                       type == ShapeType::Value::Base;
+
+    const bool waterBlocks = type == ShapeType::Value::Water && moving->type() != ShapeType::Value::Bullet;
+
+    return solid || waterBlocks;
+}
 } // namespace
 
-Game::Game(QObject *parent) : QObject(parent)
+Game::Game(QObject* parent) : QObject(parent)
 {
     setWindowHeigth(heigth);
     setWindowWidth(width);
@@ -24,11 +81,12 @@ Game::Game(QObject *parent) : QObject(parent)
     m_AiTanksOnLevel = tanks_per_level;
 
     globalTimer = new QTimer(this);
+
     init();
 
     connect(globalTimer, &QTimer::timeout, this, &Game::startGame);
 
-    globalTimer->start(50);
+    globalTimer->start(tick_interval_ms);
 }
 
 int Game::lifes() const
@@ -58,9 +116,9 @@ void Game::initGameContainer()
         m_gameItemsContainer.append(m_tileList.at(i));
     }
     m_base = new Shape(this);
-    m_base->setYCoord(624);
-    m_base->setXCoord(312);
-    m_base->setHp(1);
+    m_base->setYCoord(base_start_y);
+    m_base->setXCoord(base_start_x);
+    m_base->setHp(base_initial_hp);
     m_base->setType(ShapeType::Value::Base);
     m_base->setHeight(tankHeigth);
     m_base->setWidth(tankWidth);
@@ -68,11 +126,11 @@ void Game::initGameContainer()
     createPlayerTank();
     createEnemyTank();
 }
-Shape *Game::createPlayerTank()
+Shape* Game::createPlayerTank()
 {
-    Shape *userTank = new Shape(this);
-    userTank->setYCoord(676 - tankHeigth - step);
-    userTank->setXCoord(221);
+    Shape* userTank = new Shape(this);
+    userTank->setYCoord(heigth - tankHeigth - step);
+    userTank->setXCoord(player_start_x);
     userTank->setType(ShapeType::Value::PlayerTank);
     userTank->setHeight(tankHeigth);
     userTank->setWidth(tankWidth);
@@ -95,14 +153,14 @@ void Game::setTanksOnLevel(int value)
         emit tankOnLevelChanged(value);
     }
 }
-Shape *Game::shooter() const
+Shape* Game::shooter() const
 {
-    return m_shooter;
+    return m_shooter.data();
 }
 
-void Game::setShooter(Shape *shooter)
+void Game::setShooter(Shape* shooter)
 {
-    if (shooter != m_shooter)
+    if (m_shooter.data() != shooter)
     {
         m_shooter = shooter;
         emit shooterChanged(shooter);
@@ -120,14 +178,14 @@ bool Game::isGameOver()
     return false;
 }
 
-QList<Shape *> Game::getGameItemsContainer() const
+QList<Shape*> Game::getGameItemsContainer() const
 {
     return m_gameItemsContainer;
 }
 
 bool Game::isMapLoaded()
 {
-    QFile fl(":/levels/level1_tile.txt");
+    QFile fl(QString::fromLatin1(level_resource_path));
     if (!fl.open(QIODevice::ReadOnly | QIODevice::Text))
     {
         return 0;
@@ -143,177 +201,124 @@ bool Game::isMapLoaded()
     return false;
 }
 
-//&& (movingShape== ShapeType::PlayerTank || movingShape== ShapeType::AiTank)
-bool Game::isMovePossible(Shape *movingShape, Direction::Value moveDir)
+bool Game::isMovePossible(Shape* movingShape, Direction::Value moveDir) const
 {
-    if ((moveDir == Direction::Value::Up) && (((movingShape->yCoord() - step)) <= (width - tankWidth)) &&
-        (movingShape->yCoord()) > 0)
+    if (!movingShape || movingShape->hp() <= 0)
     {
-        for (int i = m_gameItemsContainer.size() - 1; i >= 0; i--)
-        {
-            if ((m_gameItemsContainer.at(i)->type() == ShapeType::Value::Empty) &&
-                (m_gameItemsContainer.at(i)->shapeRect().contains(movingShape->xCoord(), movingShape->yCoord() - step,
-                                                                  false)))
-            {
-                return true;
-            }
-            else if (movingShape->type() == ShapeType::Value::Bullet &&
-                     (m_gameItemsContainer.at(i)->type() != ShapeType::Value::Empty) &&
-                     (m_gameItemsContainer.at(i)->type() != ShapeType::Value::Bullet) &&
-                     (m_gameItemsContainer.at(i)->shapeRect().contains(movingShape->xCoord(),
-                                                                       movingShape->yCoord() - step, false) &&
-                      movingShape->parent() != m_gameItemsContainer.at(i)))
-            {
-                m_gameItemsContainer.at(i)->setHp(0);
-                m_gameItemsContainer.at(i)->setType(ShapeType::Value::Empty);
-                for (int i = m_gameItemsContainer.size() - 1; i >= 0; i--)
-                {
-                    if (m_gameItemsContainer.at(i) == movingShape)
-                    {
-                        movingShape->setHp(0);
-                        m_gameItemsContainer.removeAt(i);
-                        return true;
-                    }
-                }
-                return false;
-            }
-        }
+        return false;
     }
 
-    if ((moveDir == Direction::Value::Down) && ((movingShape->yCoord()) < (width - tankWidth)) &&
-        ((movingShape->yCoord()) + step) > 0)
-    {
-        for (int i = 0; i < m_gameItemsContainer.size(); i++)
-        {
-            if ((m_gameItemsContainer.at(i)->type() == ShapeType::Value::Empty) &&
-                (m_gameItemsContainer.at(i)->shapeRect().contains(movingShape->xCoord(), movingShape->yCoord() + step,
-                                                                  false)))
-            {
-                return true;
-            }
-            else if (movingShape->type() == ShapeType::Value::Bullet &&
-                     (m_gameItemsContainer.at(i)->type() != ShapeType::Value::Empty) &&
-                     (m_gameItemsContainer.at(i)->type() != ShapeType::Value::Bullet) &&
-                     (m_gameItemsContainer.at(i)->shapeRect().contains(movingShape->xCoord(),
-                                                                       movingShape->yCoord() + step, false) &&
-                      movingShape->parent() != m_gameItemsContainer.at(i)))
-            {
-                m_gameItemsContainer.at(i)->setHp(0);
-                m_gameItemsContainer.at(i)->setType(ShapeType::Value::Empty);
-                for (int i = m_gameItemsContainer.size() - 1; i >= 0; i--)
-                {
-                    if (m_gameItemsContainer.at(i) == movingShape)
-                    {
-                        movingShape->setHp(0);
-                        m_gameItemsContainer.removeAt(i);
-                        return true;
-                    }
-                }
-                return false;
-            }
-        }
-    }
+    const auto next = nextRect(movingShape, moveDir);
+    return next.isValid() && QRect(0, 0, width, heigth).contains(next) &&
+           blockingObject(movingShape, next, moveDir) == nullptr;
+}
 
-    if ((moveDir == Direction::Value::Left) && ((movingShape->xCoord() - step) < (width - tankWidth)) &&
-        ((movingShape->xCoord())) > 0)
+Shape* Game::blockingObject(const Shape* movingShape, const QRect& next, Direction::Value direction) const
+{
+    const bool isBullet = movingShape->type() == ShapeType::Value::Bullet;
+    const auto area = isBullet ? movingShape->shapeRect().united(next) : next;
+    Shape* target = nullptr;
+    auto nearest = std::numeric_limits<int>::max();
+    for (Shape* other : m_gameItemsContainer)
     {
-        for (int i = m_gameItemsContainer.size() - 1; i >= 0; i--)
+        if (!blocksMovement(movingShape, other) || !area.intersects(other->shapeRect()))
         {
-            if ((m_gameItemsContainer.at(i)->type() == ShapeType::Value::Empty) &&
-                (m_gameItemsContainer.at(i)->shapeRect().contains(movingShape->xCoord() - step, movingShape->yCoord(),
-                                                                  false)))
-            {
-                return true;
-            }
-            else if (movingShape->type() == ShapeType::Value::Bullet &&
-                     (m_gameItemsContainer.at(i)->type() != ShapeType::Value::Empty) &&
-                     (m_gameItemsContainer.at(i)->type() != ShapeType::Value::Bullet) &&
-                     (m_gameItemsContainer.at(i)->shapeRect().contains(movingShape->xCoord() - step,
-                                                                       movingShape->yCoord(), false) &&
-                      (movingShape->parent() != m_gameItemsContainer.at(i))))
-            {
-                m_gameItemsContainer.at(i)->setType(ShapeType::Value::Empty);
-                m_gameItemsContainer.at(i)->setHp(0);
-                for (int i = m_gameItemsContainer.size() - 1; i >= 0; i--)
-                {
-                    if (m_gameItemsContainer.at(i) == movingShape)
-                    {
-                        movingShape->setHp(0);
-                        m_gameItemsContainer.removeAt(i);
-                        return true;
-                    }
-                }
-                return false;
-            }
+            continue;
+        }
+        if (!isBullet)
+        {
+            return other;
+        }
+        int distance = 0;
+        switch (direction)
+        {
+        case Direction::Value::Up: {
+            distance = movingShape->shapeRect().top() - other->shapeRect().bottom();
+            break;
+        }
+        case Direction::Value::Right: {
+            distance = other->shapeRect().left() - movingShape->shapeRect().right();
+            break;
+        }
+        case Direction::Value::Down: {
+            distance = other->shapeRect().top() - movingShape->shapeRect().bottom();
+            break;
+        }
+        case Direction::Value::Left: {
+            distance = movingShape->shapeRect().left() - other->shapeRect().right();
+            break;
+        }
+        }
+        distance = qMax(0, distance);
+        if (distance < nearest)
+        {
+            nearest = distance;
+            target = other;
         }
     }
+    return target;
+}
 
-    if ((moveDir == Direction::Value::Right) && ((movingShape->xCoord()) < (width - tankWidth)) &&
-        ((movingShape->xCoord()) + step) > 0)
+void Game::removeBullet(Shape* bullet)
+{
+    m_gameItemsContainer.removeOne(bullet);
+    bullet->setHp(0);
+    bullet->deleteLater();
+}
+
+void Game::hitTarget(Shape* bullet, Shape* target)
+{
+    if (target->type() != ShapeType::Value::Concrete)
     {
-        for (int i = m_gameItemsContainer.size() - 1; i >= 0; i--)
+        const int hp = qMax(0, target->hp() - bullet_damage);
+        if (hp == 0)
         {
-            if ((m_gameItemsContainer.at(i)->type() == ShapeType::Value::Empty) &&
-                (m_gameItemsContainer.at(i)->shapeRect().contains(movingShape->xCoord() + step, movingShape->yCoord(),
-                                                                  false)))
-            {
-                return true;
-            }
-            else if (movingShape->type() == ShapeType::Value::Bullet &&
-                     (m_gameItemsContainer.at(i)->type() != ShapeType::Value::Empty) &&
-                     (m_gameItemsContainer.at(i)->type() != ShapeType::Value::Bullet) &&
-                     (m_gameItemsContainer.at(i)->shapeRect().contains(movingShape->xCoord() + step,
-                                                                       movingShape->yCoord(), false) &&
-                      movingShape->parent() != m_gameItemsContainer.at(i)))
-            {
-                m_gameItemsContainer.at(i)->setType(ShapeType::Value::Empty);
-                m_gameItemsContainer.at(i)->setHp(0);
-                for (int j = m_gameItemsContainer.size() - 1; j >= 0; --j)
-                {
-                    if (m_gameItemsContainer.at(j) == movingShape)
-                    {
-                        movingShape->setHp(0);
-                        m_gameItemsContainer.removeAt(j);
-                        return true;
-                    }
-                }
-                return false;
-            }
+            target->setType(ShapeType::Value::Empty);
         }
+        target->setHp(hp);
     }
-    return false;
+    removeBullet(bullet);
 }
 
 Direction::Value Game::randomMove()
 {
-    return static_cast<Direction::Value>(QRandomGenerator::global()->bounded(4));
+    return static_cast<Direction::Value>(QRandomGenerator::global()->bounded(direction_count));
 }
 
 int Game::shotOrMove()
 {
-    int sOm = QRandomGenerator::global()->bounded(9);
+    auto sOm = QRandomGenerator::global()->bounded(ai_behavior_options);
     return sOm;
 }
+
 void Game::check()
 {
     bool isAiTank = false;
     bool isPlayerTank = false;
-    for (int i = 0; i < m_gameItemsContainer.size(); i++)
+
+    for (const auto* object : m_gameItemsContainer)
     {
-        if (m_gameItemsContainer.at(i)->type() == ShapeType::Value::PlayerTank)
+        if (object->type() == ShapeType::Value::PlayerTank)
         {
             isPlayerTank = true;
         }
-        if (m_gameItemsContainer.at(i)->type() == ShapeType::Value::AiTank)
+        else if (object->type() == ShapeType::Value::AiTank)
         {
             isAiTank = true;
         }
+
+        if (isPlayerTank && isAiTank)
+        {
+            break;
+        }
     }
-    if (isAiTank == false && m_AiTanksOnLevel)
+
+    if (!isAiTank && m_AiTanksOnLevel > 0)
     {
         emit createEnemy();
     }
-    if ((isPlayerTank == false) && (m_PlayersLifes))
+
+    if (!isPlayerTank && m_PlayersLifes > 0)
     {
         emit createPlayer();
     }
@@ -321,94 +326,96 @@ void Game::check()
 
 void Game::startGame()
 {
-    Shape *currentObject;
-    bool isCreated = false;
-    for (int i = 0; i < m_gameItemsContainer.size(); i++)
+    const auto objects = m_gameItemsContainer;
+    for (Shape* object : objects)
     {
-        if ((ShapeType::Value::AiTank == m_gameItemsContainer.at(i)->type()))
+        if (object->hp() <= 0)
         {
-            currentObject = m_gameItemsContainer.at(i);
-            int sOm = shotOrMove();
-            if (sOm == Behavior::Movement)
+            continue;
+        }
+        if (object->type() == ShapeType::Value::AiTank)
+        {
+            const int behavior = shotOrMove();
+            if (behavior == Behavior::Movement)
             {
-                move(currentObject, randomMove());
+                move(object, randomMove());
             }
-            if (sOm == Behavior::Shoot)
+            else if (behavior == Behavior::Shoot)
             {
-                shoot(currentObject, isCreated);
-                isCreated = true;
-                currentObject->shoot();
+                shoot(object);
             }
         }
-        if (ShapeType::Value::Bullet == m_gameItemsContainer.at(i)->type())
+        else if (object->type() == ShapeType::Value::Bullet)
         {
-            move(m_gameItemsContainer.at(i), m_gameItemsContainer.at(i)->direction());
+            move(object, object->direction());
         }
     }
 
     check();
+
     if (isGameOver())
     {
         globalTimer->blockSignals(true);
     }
 }
 
-bool Game::move(Shape *movingShape, Direction::Value moveDir)
+bool Game::move(Shape* movingShape, Direction::Value moveDir)
 {
+    if (!movingShape || movingShape->hp() <= 0)
+    {
+        return false;
+    }
+
+    const auto next = nextRect(movingShape, moveDir);
+    if (!next.isValid())
+    {
+        return false;
+    }
+
     movingShape->setDirection(moveDir);
-    bool possible = isMovePossible(movingShape, moveDir);
-    if (possible)
+    if (movingShape->type() == ShapeType::Value::Bullet)
     {
-        switch (moveDir)
+        if (Shape* target = blockingObject(movingShape, next, moveDir))
         {
-        case Direction::Value::Up:
-            movingShape->setYCoord(movingShape->yCoord() - step);
-            break;
-        case Direction::Value::Down:
-            movingShape->setYCoord(movingShape->yCoord() + step);
-            break;
-        case Direction::Value::Left:
-            movingShape->setXCoord(movingShape->xCoord() - step);
-            break;
-        case Direction::Value::Right:
-            movingShape->setXCoord(movingShape->xCoord() + step);
-            break;
-        default:
-            break;
+            hitTarget(movingShape, target);
+            return false;
         }
-        return true;
-    }
-    else if (movingShape->type() == ShapeType::Value::Bullet && !possible)
-    {
-        for (int i = 0; i < m_gameItemsContainer.size(); i++)
+        if (!QRect(0, 0, width, heigth).contains(next))
         {
-            if (m_gameItemsContainer.at(i) == movingShape)
-            {
-                movingShape->setHp(0);
-                m_gameItemsContainer.removeAt(i);
-            }
+            removeBullet(movingShape);
+            return false;
         }
     }
-    return false;
+    else if (!isMovePossible(movingShape, moveDir))
+    {
+        return false;
+    }
+
+    movingShape->setXCoord(next.x());
+    movingShape->setYCoord(next.y());
+    return true;
 }
-Shape *Game::shoot(Shape *shooter, bool isCreated)
+
+Shape* Game::shoot(Shape* shooter)
 {
-    if (!isCreated)
+    if (!shooter || shooter->hp() <= 0)
     {
-        isCreated = true;
-        Shape *bullet = new Shape(shooter);
-        QQmlEngine::setObjectOwnership(bullet, QQmlEngine::CppOwnership);
-        bullet->setType(ShapeType::Value::Bullet);
-        bullet->setWidth(tileWidth);
-        bullet->setHeight(tileHeigth);
-        bullet->setDirection(shooter->direction());
-        bullet->setXCoord(shooter->shapeRect().x() + step * 2);
-        bullet->setYCoord(shooter->shapeRect().y() + step * 2);
-        bullet->setHp(1);
-        m_gameItemsContainer.append(bullet);
-        return bullet;
+        return nullptr;
     }
-    return nullptr;
+
+    auto* bullet = new Shape(shooter);
+    QQmlEngine::setObjectOwnership(bullet, QQmlEngine::CppOwnership);
+    bullet->setType(ShapeType::Value::Bullet);
+    bullet->setWidth(tileWidth);
+    bullet->setHeight(tileHeigth);
+    bullet->setDirection(shooter->direction());
+    bullet->setXCoord(shooter->xCoord() + (shooter->width() - bullet->width()) / 2);
+    bullet->setYCoord(shooter->yCoord() + (shooter->height() - bullet->height()) / 2);
+    bullet->setHp(bullet_initial_hp);
+    m_gameItemsContainer.append(bullet);
+
+    emit bulletCreated(bullet);
+    return bullet;
 }
 
 bool Game::initTiles()
@@ -417,7 +424,7 @@ bool Game::initTiles()
     int level = 0;
     for (int i = 0; i < m_map.size(); i++)
     {
-        Shape *tile = new Shape(this);
+        Shape* tile = new Shape(this);
         tile->setType(static_cast<ShapeType::Value>(m_map[i].digitValue()));
         tile->setHeight(tileHeigth);
         tile->setWidth(tileWidth);
@@ -474,17 +481,16 @@ void Game::setWindowHeigth(int windowHeigth)
     }
 }
 
-Shape *Game::createEnemyTank()
+Shape* Game::createEnemyTank()
 {
-    auto possition{QRandomGenerator::global()->bounded(3)};
-    int startPosX[3] = {221, 312, 624};
+    const auto position = QRandomGenerator::global()->bounded(static_cast<int>(enemy_start_positions_x.size()));
 
     if (m_AiTanksOnLevel)
     {
-        Shape *aiTank = new Shape(this);
+        Shape* aiTank = new Shape(this);
         aiTank->setType(ShapeType::Value::AiTank);
         aiTank->setYCoord(0);
-        aiTank->setXCoord(startPosX[possition]);
+        aiTank->setXCoord(enemy_start_positions_x[position]);
         aiTank->setHeight(tankHeigth);
         aiTank->setWidth(tankWidth);
         m_gameItemsContainer.append(aiTank);
@@ -495,22 +501,22 @@ Shape *Game::createEnemyTank()
     return nullptr;
 }
 
-QList<Shape *> Game::tankList() const
+QList<Shape*> Game::tankList() const
 {
     return m_tankList;
 }
 
-QList<Shape *> Game::tileList() const
+QList<Shape*> Game::tileList() const
 {
     return m_tileList;
 }
 
-Shape *Game::getTile(int index)
+Shape* Game::getTile(int index)
 {
     return m_tileList[index];
 }
 
-Shape *Game::getItem(int index)
+Shape* Game::getItem(int index)
 {
     return m_gameItemsContainer[index];
 }

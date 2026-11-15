@@ -2,12 +2,17 @@
 #include "enums/direction.hpp"
 #include "enums/shapetype.hpp"
 
-Shape::Shape(QObject *parent) : QObject(parent)
+namespace
+{
+constexpr int initial_hp = 1;
+} // namespace
+
+Shape::Shape(QObject* parent) : QObject(parent)
 {
     m_type = ShapeType::Value::Empty;
     m_direction = Direction::Value::Up;
     m_source = "";
-    m_hp = 1;
+    m_hp = initial_hp;
     m_xCoord = 0;
     m_yCoord = 0;
     m_height = 0;
@@ -54,7 +59,7 @@ void Shape::setTraversable(bool traversable)
     }
 }
 
-void Shape::setShapeRect(const QRect &shapeRect)
+void Shape::setShapeRect(const QRect& shapeRect)
 {
     if (m_shapeRect != shapeRect)
     {
@@ -63,9 +68,14 @@ void Shape::setShapeRect(const QRect &shapeRect)
     }
 }
 
-void Shape::shoot()
+Shape* Shape::shooter() const
 {
-    emit shooting();
+    return m_shooter.data();
+}
+
+void Shape::setShooter(Shape* shooter)
+{
+    m_shooter = shooter;
 }
 
 int Shape::shapeRectCenterX()
@@ -146,7 +156,7 @@ void Shape::setDirection(Direction::Value direction)
     }
 }
 
-void Shape::setSource(const QString &source)
+void Shape::setSource(const QString& source)
 {
     if (m_source != source)
     {

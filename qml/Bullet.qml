@@ -7,8 +7,8 @@ Item{
     width: cell.width
     height: cell.height
 
-    x: cell.xCoord - 13
-    y: cell.yCoord - 13
+    x: cell.xCoord
+    y: cell.yCoord
 
     Image {
         id: img

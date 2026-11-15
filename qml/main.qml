@@ -96,32 +96,36 @@ ApplicationWindow {
                         const cell = gameContainer.getItem(i)
 
                         switch (cell.type) {
-                        case ShapeType.Empty:
+                        case ShapeType.Empty: {
                             break
+                        }
 
-                        case ShapeType.Brick:
+                        case ShapeType.Brick: {
                             cell.source = "qrc:/img/Brick_quarter.png"
                             createComponent("Cell.qml", {
                                 "cell": cell
                             })
                             break
+                        }
 
-                        case ShapeType.Concrete:
+                        case ShapeType.Concrete: {
                             cell.source = "qrc:/img/Сoncrete_quarter.png"
                             createComponent("Cell.qml", {
                                 "cell": cell
                             })
                             break
+                        }
 
-                        case ShapeType.AiTank:
+                        case ShapeType.AiTank: {
                             cell.source = "qrc:/img/EnemyUp.png"
 
                             aITank = createComponent("aiTank.qml", {
                                 "cell": cell
                             })
                             break
+                        }
 
-                        case ShapeType.PlayerTank:
+                        case ShapeType.PlayerTank: {
                             cell.source = "qrc:/img/PlayerUp.png"
 
                             playerTank = createComponent("UserTank.qml", {
@@ -129,13 +133,15 @@ ApplicationWindow {
                                 "game": gameContainer
                             })
                             break
+                        }
 
-                        case ShapeType.Base:
+                        case ShapeType.Base: {
                             cell.source = "qrc:/img/base.png"
                             createComponent("Base.qml", {
                                 "cell": cell
                             })
                             break
+                        }
                         }
                     }
                 }
@@ -144,38 +150,19 @@ ApplicationWindow {
                     target: scene.playerTank
 
                     function onShooted() {
-                        const bullet = scene.gameContainer.shoot(
-                            scene.playerTank.cell, 0
-                        )
-
-                        if (bullet) {
-                            scene.createComponent("Bullet.qml", {
-                                "cell": bullet
-                            })
-                        }
-
+                        scene.gameContainer.shoot(scene.playerTank.cell)
                         shootSound.play()
                     }
                 }
 
                 Connections {
-                    target: scene.aITank
-
-                    function onShooting() {
-                        const bullet = scene.gameContainer.shoot(
-                            scene.aITank.cell, 0
-                        )
-
-                        if (bullet) {
-                            scene.createComponent("Bullet.qml", {
-                                "cell": bullet
-                            })
-                        }
-                    }
-                }
-
-                Connections {
                     target: scene.gameContainer
+
+                    function onBulletCreated(bullet) {
+                        scene.createComponent("Bullet.qml", {
+                            "cell": bullet
+                        })
+                    }
 
                     function onCreatePlayer() {
                         explosionSound.play()

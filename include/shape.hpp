@@ -4,6 +4,7 @@
 #include "enums/direction.hpp"
 #include "enums/shapetype.hpp"
 
+#include <QPointer>
 #include <QRect>
 
 class Shape : public QObject
@@ -22,13 +23,13 @@ class Shape : public QObject
     Q_PROPERTY(QRect shapeRect READ shapeRect WRITE setShapeRect NOTIFY shapeRectChanged)
 
   public:
-    explicit Shape(QObject *parent = 0);
+    explicit Shape(QObject* parent = 0);
     Q_INVOKABLE void setYCoord(int yCoord);
     Q_INVOKABLE void setXCoord(int xCoord);
 
     void setType(ShapeType::Value type);
 
-    void setSource(const QString &source);
+    void setSource(const QString& source);
     void setDirection(Direction::Value direction);
     void setHp(int hp);
 
@@ -54,7 +55,10 @@ class Shape : public QObject
     Q_INVOKABLE int shapeRectCenterX();
     Q_INVOKABLE int shapeRectCenterY();
 
-    void setShapeRect(const QRect &shapeRect);
+    void setShapeRect(const QRect& shapeRect);
+
+    Shape* shooter() const;
+    void setShooter(Shape* shooter);
 
   private:
     int m_xCoord;
@@ -69,6 +73,7 @@ class Shape : public QObject
     bool m_traversable;
 
     QRect m_shapeRect;
+    QPointer<Shape> m_shooter;
 
   signals:
     void xCoordChanged(int x);
@@ -81,10 +86,6 @@ class Shape : public QObject
     void directionChanged(Direction::Value dir);
     void hpChanged(int health);
     void traversableChanged(bool tr);
-    void shooting();
-
-  public slots:
-    void shoot();
 };
 
 #endif // BATTLE_CITY_SHAPE_HPP
