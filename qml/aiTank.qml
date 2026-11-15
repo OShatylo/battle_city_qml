@@ -4,7 +4,7 @@ import shape 1.0
 Item {
     property MyObject cell
     id: root
-    focus: true
+    focus: false
     width: cell.width
     height: cell.height
     x: cell.xCoord

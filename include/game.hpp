@@ -32,18 +32,19 @@ class Game : public QObject
     Q_PROPERTY(int lifes READ lifes WRITE setLifes NOTIFY lifesChanged)
     Q_PROPERTY(int qty READ getQty)
 
-    int m_windowWidth;
-    int m_windowHeigth;
+    int m_windowWidth{0};
+    int m_windowHeigth{0};
+    int m_AiTanksOnLevel{0};
+    int m_PlayersLifes{0};
+
     QList<Shape*> m_tankList;
     QList<Shape*> m_tileList;
     QList<Shape*> m_gameItemsContainer;
-    QPointer<Shape> m_shooter;
-    QString m_map;
-    QTimer* globalTimer;
-    QTimer* bulletMoveTimer;
-    int m_AiTanksOnLevel;
-    int m_PlayersLifes;
-    Shape* m_base;
+    QPointer<Shape> m_shooter{nullptr};
+    QString m_map = "";
+    QTimer* globalTimer{nullptr};
+    QTimer* bulletMoveTimer{nullptr};
+    Shape* m_base{nullptr};
 
   public:
     explicit Game(QObject* parent = 0);
