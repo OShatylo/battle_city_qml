@@ -3,7 +3,6 @@
 
 #include "enums/direction.hpp"
 #include "enums/shapetype.hpp"
-
 #include <QPointer>
 #include <QRect>
 

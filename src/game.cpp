@@ -1,4 +1,5 @@
 #include "game.hpp"
+
 #include <QRandomGenerator>
 #include <QTime>
 #include <array>
@@ -26,6 +27,12 @@ constexpr int bullet_initial_hp = 1;
 constexpr int bullet_damage = 1;
 constexpr std::array<int, 3> enemy_start_positions_x = {player_start_x, base_start_x, width - tankWidth};
 constexpr char level_resource_path[] = ":/levels/level1_tile.txt";
+
+enum Behavior
+{
+    Movement,
+    Shoot
+};
 
 QRect nextRect(const Shape* shape, Direction::Value direction)
 {
@@ -55,7 +62,7 @@ bool blocksMovement(const Shape* moving, const Shape* other)
         return false;
     }
 
-    if (moving->type() == ShapeType::Value::Bullet && moving->parent() == other)
+    if (moving->type() == ShapeType::Value::Bullet && moving->shooter() == other)
     {
         return false;
     }
@@ -134,7 +141,7 @@ Shape* Game::createPlayerTank()
     userTank->setType(ShapeType::Value::PlayerTank);
     userTank->setHeight(tankHeigth);
     userTank->setWidth(tankWidth);
-    m_gameItemsContainer.append(userTank);
+    addTank(userTank);
     setLifes(m_PlayersLifes - 1);
 
     return userTank;
@@ -266,12 +273,40 @@ void Game::removeBullet(Shape* bullet)
     bullet->deleteLater();
 }
 
+void Game::addTank(Shape* tank)
+{
+    m_gameItemsContainer.append(tank);
+    m_tankList.append(tank);
+    connect(tank, &Shape::hpChanged, this, [this, tank](int hp) {
+        if (hp <= 0)
+        {
+            removeTank(tank);
+        }
+    });
+}
+
+void Game::removeTank(Shape* tank)
+{
+    if (!m_tankList.removeOne(tank))
+    {
+        return;
+    }
+
+    m_gameItemsContainer.removeOne(tank);
+    if (m_shooter.data() == tank)
+    {
+        setShooter(nullptr);
+    }
+    tank->setHp(0);
+    tank->deleteLater();
+}
+
 void Game::hitTarget(Shape* bullet, Shape* target)
 {
     if (target->type() != ShapeType::Value::Concrete)
     {
         const int hp = qMax(0, target->hp() - bullet_damage);
-        if (hp == 0)
+        if (hp == 0 && target->type() != ShapeType::Value::PlayerTank && target->type() != ShapeType::Value::AiTank)
         {
             target->setType(ShapeType::Value::Empty);
         }
@@ -336,11 +371,11 @@ void Game::startGame()
         if (object->type() == ShapeType::Value::AiTank)
         {
             const int behavior = shotOrMove();
-            if (behavior == Behavior::Movement)
+            if (behavior == ::Behavior::Movement)
             {
                 move(object, randomMove());
             }
-            else if (behavior == Behavior::Shoot)
+            else if (behavior == ::Behavior::Shoot)
             {
                 shoot(object);
             }
@@ -403,7 +438,8 @@ Shape* Game::shoot(Shape* shooter)
         return nullptr;
     }
 
-    auto* bullet = new Shape(shooter);
+    auto* bullet = new Shape(this);
+    bullet->setShooter(shooter);
     QQmlEngine::setObjectOwnership(bullet, QQmlEngine::CppOwnership);
     bullet->setType(ShapeType::Value::Bullet);
     bullet->setWidth(tileWidth);
@@ -493,7 +529,7 @@ Shape* Game::createEnemyTank()
         aiTank->setXCoord(enemy_start_positions_x[position]);
         aiTank->setHeight(tankHeigth);
         aiTank->setWidth(tankWidth);
-        m_gameItemsContainer.append(aiTank);
+        addTank(aiTank);
         setTanksOnLevel(m_AiTanksOnLevel - 1);
 
         return aiTank;

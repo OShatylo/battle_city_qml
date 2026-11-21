@@ -5,19 +5,11 @@
 #include <QFile>
 #include <QList>
 #include <QObject>
-#include <QPair>
 #include <QQmlEngine>
 #include <QRect>
 #include <QString>
-#include <QTextStream>
 #include <QTime>
 #include <QTimer>
-
-enum Behavior
-{
-    Movement,
-    Shoot
-};
 
 class Game : public QObject
 {
@@ -105,6 +97,8 @@ class Game : public QObject
     Shape* blockingObject(const Shape* movingShape, const QRect& next, Direction::Value direction) const;
     void hitTarget(Shape* bullet, Shape* target);
     void removeBullet(Shape* bullet);
+    void addTank(Shape* tank);
+    void removeTank(Shape* tank);
 
   private slots:
     void startGame();
